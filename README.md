@@ -57,35 +57,42 @@ Wordle — это игра, в которой игрок пытается уга
 
 ### Требования
 
-- **CMake** 3.16 или выше
-- **C++ компилятор** с поддержкой C++17 (MSVC, GCC, Clang)
-- **Git** (для автоматической загрузки cpp-httplib через FetchContent)
+- CMake 3.16 или новее. На Windows версия CMake должна поддерживать установленную версию Visual Studio.
+- Компилятор с поддержкой C++17: MSVC (компонент Visual Studio «Разработка классических приложений на C++»), GCC или Clang.
+- Git и доступ к Интернету для загрузки cpp-httplib и GoogleTest при первой настройке.
 
-### Сборка
+### Windows (Visual Studio)
 
-```bash
-# Клонировать репозиторий
+Откройте **Developer PowerShell for VS** и выполните команды по одной:
+
+```powershell
 git clone https://github.com/maclooo/wordle.git
 cd wordle
-
-# Создать папку сборки
-mkdir build && cd build
-
-# Конфигурировать CMake
-cmake ..
-
-# Собрать проект
-cmake --build .
-
-
-### Запуск сервера
-# Windows
-./server.exe
-
-# Linux/macOS
-./server
+cmake -S . -B build
+cmake --build build --config Debug
 ```
 
+Если проект уже скачан или распакован, пропустите первые две команды и откройте терминал в папке с `CMakeLists.txt`. Команда `cmake -S . -B build` сама создаст папку сборки. Переходить в `build` для сборки не нужно.
+
+Из корня проекта запустите сервер:
+
+```powershell
+.\build\Debug\server.exe
+```
+
+Путь с папкой `Debug` относится к генератору Visual Studio. При сборке обычным Ninja файл будет по пути `.\build\server.exe`.
+
+### Linux и macOS (Make или обычный Ninja)
+
+```bash
+git clone https://github.com/maclooo/wordle.git
+cd wordle
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+./build/server
+```
+
+Оставьте терминал с сервером открытым и перейдите в браузере на [http://localhost:8080/](http://localhost:8080/). Чтобы остановить сервер, нажмите **Ctrl+C**.
 ---
 ### Запуск тестов
 ```bash
