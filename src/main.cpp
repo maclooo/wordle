@@ -141,10 +141,9 @@ PlayerSession* findOrCreateSession(const httplib::Request& request,
     }
 
     if (sessions.size() >= SESSION_LIMIT) {
-            response.status = 503;
-            response.set_content("Сервер занят. Попробуйте позже.", "text/plain; charset=utf-8");
-            return nullptr;
-        }
+        response.status = 503;
+        response.set_content("Сервер занят. Попробуйте позже.", "text/plain; charset=utf-8");
+        return nullptr;
     }
 
     std::string id;
@@ -364,50 +363,50 @@ int main() {
 
     server.Post("/guess", [&](const httplib::Request& request, httplib::Response& response) {
         try {
-        std::lock_guard<std::mutex> lock(sessionMutex);
-        auto* player = findOrCreateSession(request, response, dictionary, sessions, false);
-        if (!player) {
-            return;
-        }
-        auto& session = player->game;
-        auto& message = player->message;
+            std::lock_guard<std::mutex> lock(sessionMutex);
+            auto* player = findOrCreateSession(request, response, dictionary, sessions, false);
+            if (!player) {
+                return;
+            }
+            auto& session = player->game;
+            auto& message = player->message;
 
-        if (session.getStatus() != GameStatus::IN_PROGRESS) {
+            if (session.getStatus() != GameStatus::IN_PROGRESS) {
+                redirectHome(response);
+                return;
+            }
+
+            if (!request.has_param("word")) {
+                message = "Введите слово из пяти букв.";
+                redirectHome(response);
+                return;
+            }
+
+            std::string word = request.get_param_value("word");
+            std::transform(word.begin(), word.end(), word.begin(),
+                [](unsigned char character) {
+                    return static_cast<char>(std::tolower(character));
+                });
+
+            if (word.size() != 5 ||
+                !std::all_of(word.begin(), word.end(), [](unsigned char character) {
+                    return character >= 'a' && character <= 'z';
+                })) {
+                message = "Слово должно состоять из пяти латинских букв.";
+                redirectHome(response);
+                return;
+            }
+
+            if (!dictionary.isValidWord(word)) {
+                message = "Такого слова нет в словаре.";
+                redirectHome(response);
+                return;
+            }
+
+            session.addAttempt(word, checkGuess(word, session.getSecretWord()));
+            player->animatedAttempt = session.getAttempts().size() - 1;
+            message.clear();
             redirectHome(response);
-            return;
-        }
-
-        if (!request.has_param("word")) {
-            message = "Введите слово из пяти букв.";
-            redirectHome(response);
-            return;
-        }
-
-        std::string word = request.get_param_value("word");
-        std::transform(word.begin(), word.end(), word.begin(),
-            [](unsigned char character) {
-                return static_cast<char>(std::tolower(character));
-            });
-
-        if (word.size() != 5 ||
-            !std::all_of(word.begin(), word.end(), [](unsigned char character) {
-                return character >= 'a' && character <= 'z';
-            })) {
-            message = "Слово должно состоять из пяти латинских букв.";
-            redirectHome(response);
-            return;
-        }
-
-        if (!dictionary.isValidWord(word)) {
-            message = "Такого слова нет в словаре.";
-            redirectHome(response);
-            return;
-        }
-
-        session.addAttempt(word, checkGuess(word, session.getSecretWord()));
-        player->animatedAttempt = session.getAttempts().size() - 1;
-        message.clear();
-        redirectHome(response);
         }
         catch (const std::exception& e) {
             std::cerr << "[POST /guess] " << e.what() << "\n";
@@ -418,12 +417,13 @@ int main() {
 
     server.Post("/restart", [&](const httplib::Request& request, httplib::Response& response) {
         try {
-        std::lock_guard<std::mutex> lock(sessionMutex);
-        if (auto* player = findOrCreateSession(request, response, dictionary, sessions, false)) {
-            player->game.resetGame();
-            player->message.clear();
-            redirectHome(response);
-        }
+            std::lock_guard<std::mutex> lock(sessionMutex);
+            if (auto* player = findOrCreateSession(request, response, dictionary, sessions, false)) {
+                player->game.resetGame();
+                player->message.clear();
+                player->animatedAttempt.reset();
+                redirectHome(response);
+            }
         }
         catch (const std::exception& e) {
             std::cerr << "[POST /restart] " << e.what() << "\n";
