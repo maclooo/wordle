@@ -1,5 +1,6 @@
 #include "word_checker.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <stdexcept>
 
