@@ -141,14 +141,14 @@ TEST(DictionaryTests, RandomWordIsThreadSafe)
 TEST(DictionaryTests, RandomWordUsesCuratedAnswersWhenLoaded)
 {
     Dictionary dict;
-    std::istringstream words("apple\\nbread\\nchair\\n");
+    std::istringstream words("apple\nbread\nchair\n");
     ASSERT_TRUE(dict.loadFromStream(words));
 
     const std::string answersPath = "dictionary_answers_test.txt";
     {
         std::ofstream answers(answersPath);
         ASSERT_TRUE(answers.is_open());
-        answers << "apple\\nbread\\n";
+        answers << "apple\nbread\n";
     }
 
     ASSERT_TRUE(dict.loadAnswersFromFile(answersPath));
@@ -163,14 +163,14 @@ TEST(DictionaryTests, RandomWordUsesCuratedAnswersWhenLoaded)
 TEST(DictionaryTests, RejectsAnswerMissingFromGuessDictionary)
 {
     Dictionary dict;
-    std::istringstream words("apple\\nbread\\n");
+    std::istringstream words("apple\nbread\n");
     ASSERT_TRUE(dict.loadFromStream(words));
 
     const std::string answersPath = "dictionary_answers_test.txt";
     {
         std::ofstream answers(answersPath);
         ASSERT_TRUE(answers.is_open());
-        answers << "chair\\n";
+        answers << "chair\n";
     }
 
     EXPECT_FALSE(dict.loadAnswersFromFile(answersPath));
