@@ -256,9 +256,11 @@ std::string renderPage(const std::string& pageTemplate,
         auto guessForm = page.find("id=\"guess-form\"");
         if (guessForm != std::string::npos) {
             auto tagEnd = page.find('>', guessForm);
-            if (tagEnd != std::string::npos &&
-                page.find("hidden", guessForm) == std::string::npos) {
-                page.insert(tagEnd, " hidden");
+            if (tagEnd != std::string::npos) {
+                auto hiddenPos = page.find(" hidden", guessForm);
+                if (hiddenPos == std::string::npos || hiddenPos > tagEnd) {
+                    page.insert(tagEnd, " hidden");
+                }
             }
         }
         auto restartForm = page.find("id=\"restart-form\"");
