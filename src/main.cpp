@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -34,16 +35,20 @@ namespace {
 using SessionClock = std::chrono::steady_clock;
 constexpr auto SESSION_TIMEOUT = std::chrono::hours(2);
 constexpr std::size_t SESSION_LIMIT = 1024;
+constexpr std::size_t SESSION_LIMIT_PER_ADDRESS = 5;
 constexpr std::size_t SESSION_ID_BYTES = 24;
 constexpr std::string_view SESSION_COOKIE = "wordle_session=";
 
 struct PlayerSession {
-    explicit PlayerSession(Dictionary& dictionary, SessionClock::time_point now)
-        : game(dictionary), lastActive(now) {}
+    explicit PlayerSession(Dictionary& dictionary, SessionClock::time_point now,
+        const std::string& address)
+        : game(dictionary), lastActive(now), clientAddress(address) {}
 
     GameSession game;
     std::string message;
     SessionClock::time_point lastActive;
+    std::string clientAddress;
+    std::optional<std::size_t> animatedAttempt;
 };
 
 std::string sessionCookie(const httplib::Request& request) {
@@ -109,16 +114,27 @@ PlayerSession* findOrCreateSession(const httplib::Request& request,
         sessions.erase(existing);
     }
 
-    if (sessions.size() >= SESSION_LIMIT) {
-        for (auto it = sessions.begin(); it != sessions.end();) {
-            if (now - it->second.lastActive >= SESSION_TIMEOUT) {
-                it = sessions.erase(it);
-            }
-            else {
-                ++it;
-            }
+    for (auto it = sessions.begin(); it != sessions.end();) {
+        if (now - it->second.lastActive >= SESSION_TIMEOUT) {
+            it = sessions.erase(it);
         }
-        if (sessions.size() >= SESSION_LIMIT) {
+        else {
+            ++it;
+        }
+    }
+
+    const auto addressSessions = std::count_if(sessions.begin(), sessions.end(),
+        [&](const auto& entry) {
+            return entry.second.clientAddress == request.remote_addr;
+        });
+    if (addressSessions >= SESSION_LIMIT_PER_ADDRESS) {
+        response.status = 429;
+        response.set_content("Слишком много новых сессий. Попробуйте позже.",
+            "text/plain; charset=utf-8");
+        return nullptr;
+    }
+
+    if (sessions.size() >= SESSION_LIMIT) {
             response.status = 503;
             response.set_content("Сервер занят. Попробуйте позже.", "text/plain; charset=utf-8");
             return nullptr;
@@ -130,7 +146,7 @@ PlayerSession* findOrCreateSession(const httplib::Request& request,
         id = makeSessionId();
     } while (sessions.find(id) != sessions.end());
 
-    auto created = sessions.try_emplace(id, dictionary, now);
+    auto created = sessions.try_emplace(id, dictionary, now, request.remote_addr);
     response.set_header("Set-Cookie",
         std::string(SESSION_COOKIE) + id + "; Path=/; HttpOnly; SameSite=Lax");
     return &created.first->second;
@@ -147,7 +163,8 @@ std::string readFile(const std::string& path) {
     return content.str();
 }
 
-std::string renderBoard(const GameSession& session) {
+std::string renderBoard(const GameSession& session,
+    const std::optional<std::size_t>& animatedAttempt) {
     std::string board = "      <div class=\"board\" role=\"grid\" aria-label=\"Пять попыток по пять букв\">\n";
 
     for (std::size_t row = 0; row < 5; ++row) {
@@ -161,7 +178,9 @@ std::string renderBoard(const GameSession& session) {
                 const auto& attempt = session.getAttempts()[row];
                 const auto status = attempt.statuses[column];
 
-                board += " cell flip-in";
+                if (animatedAttempt && row == *animatedAttempt) {
+                    board += " flip-in";
+                }
 
                 if (status == LetterStatus::RED) {
                     board += " cell-red";
@@ -173,9 +192,13 @@ std::string renderBoard(const GameSession& session) {
                     board += " cell-green";
                 }
 
-                board += "\" role=\"gridcell\" style=\"animation-delay:";
-                board += std::to_string(column * 250);
-                board += "ms\">";
+                board += "\" role=\"gridcell\"";
+                if (animatedAttempt && row == *animatedAttempt) {
+                    board += " style=\"animation-delay:";
+                    board += std::to_string(column * 250);
+                    board += "ms\"";
+                }
+                board += ">";
 
                 board += static_cast<char>(std::toupper(
                     static_cast<unsigned char>(attempt.word[column])));
@@ -194,7 +217,8 @@ std::string renderBoard(const GameSession& session) {
 }
 
 std::string renderPage(const std::string& pageTemplate,
-    const GameSession& session, const std::string& message) {
+    const GameSession& session, const std::string& message,
+    const std::optional<std::size_t>& animatedAttempt) {
     std::string page = pageTemplate;
 
     const std::string boardStartMarker = "class=\"board\"";
@@ -229,7 +253,7 @@ std::string renderPage(const std::string& pageTemplate,
         throw std::runtime_error("Game board section was not found in index.html (board end)");
     }
 
-    page.replace(boardStart, boardEnd - boardStart, renderBoard(session));
+    page.replace(boardStart, boardEnd - boardStart, renderBoard(session, animatedAttempt));
 
     std::string statusMessage = message;
     if (session.getStatus() == GameStatus::WIN) {
@@ -288,12 +312,20 @@ int main() {
     Dictionary dictionary;
     const std::string wordsPath = std::string(DATA_DIR) + "/words.txt";
 
-    if (!dictionary.loadFromFile(wordsPath)) {
-        std::cerr << "Failed to load dictionary.\n";
+    if (!dictionary.loadFromFile(wordsPath) ||
+        !dictionary.loadAnswersFromFile(std::string(DATA_DIR) + "/answers.txt")) {
+        std::cerr << "Failed to load word lists.\n";
         return 1;
     }
 
-    std::string pageTemplate = readFile(std::string(PUBLIC_DIR) + "/index.html");
+    std::string pageTemplate;
+    try {
+        pageTemplate = readFile(std::string(PUBLIC_DIR) + "/index.html");
+    }
+    catch (const std::exception& e) {
+        std::cerr << "Failed to load page template: " << e.what() << "\n";
+        return 1;
+    }
 
     for (std::size_t i = 0; i + 1 < pageTemplate.size(); ++i) {
         if (pageTemplate[i] == '\r' && pageTemplate[i + 1] == '\n') {
@@ -311,19 +343,21 @@ int main() {
         try {
             std::lock_guard<std::mutex> lock(sessionMutex);
             if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
-                response.set_content(renderPage(pageTemplate, player->game, player->message),
-                    "text/html; charset=utf-8");
+                response.set_content(renderPage(pageTemplate, player->game, player->message,
+                    player->animatedAttempt), "text/html; charset=utf-8");
+                player->message.clear();
+                player->animatedAttempt.reset();
             }
         }
         catch (const std::exception& e) {
             std::cerr << "[GET /] " << e.what() << "\n";
             response.status = 500;
-            response.set_content(std::string("<h1>500</h1><p>") + e.what() + "</p>",
-                "text/html; charset=utf-8");
+            response.set_content("Внутренняя ошибка сервера.", "text/plain; charset=utf-8");
         }
     });
 
     server.Post("/guess", [&](const httplib::Request& request, httplib::Response& response) {
+        try {
         std::lock_guard<std::mutex> lock(sessionMutex);
         auto* player = findOrCreateSession(request, response, dictionary, sessions);
         if (!player) {
@@ -365,16 +399,30 @@ int main() {
         }
 
         session.addAttempt(word, checkGuess(word, session.getSecretWord()));
+        player->animatedAttempt = session.getAttempts().size() - 1;
         message.clear();
         redirectHome(response);
+        }
+        catch (const std::exception& e) {
+            std::cerr << "[POST /guess] " << e.what() << "\n";
+            response.status = 500;
+            response.set_content("Внутренняя ошибка сервера.", "text/plain; charset=utf-8");
+        }
     });
 
     server.Post("/restart", [&](const httplib::Request& request, httplib::Response& response) {
+        try {
         std::lock_guard<std::mutex> lock(sessionMutex);
         if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
             player->game.resetGame();
             player->message.clear();
             redirectHome(response);
+        }
+        }
+        catch (const std::exception& e) {
+            std::cerr << "[POST /restart] " << e.what() << "\n";
+            response.status = 500;
+            response.set_content("Внутренняя ошибка сервера.", "text/plain; charset=utf-8");
         }
     });
 
@@ -394,11 +442,21 @@ int main() {
     });
 
     server.set_error_handler([](const httplib::Request&, httplib::Response& res) {
-        std::string body = "<h1>Ошибка " + std::to_string(res.status) + "</h1>";
-        if (!res.body.empty()) body += "<pre>" + res.body + "</pre>";
-        res.set_content(body, "text/html; charset=utf-8");
-        });
+        if (!res.body.empty()) {
+            return;
+        }
+        res.set_content("<h1>Ошибка " + std::to_string(res.status) + "</h1>",
+            "text/html; charset=utf-8");
+    });
+
+    if (!server.bind_to_port("0.0.0.0", 8080)) {
+        std::cerr << "Failed to bind server to port 8080. The port may already be in use.\n";
+        return 1;
+    }
     std::cout << "Server listening on http://localhost:8080\n";
-    server.listen("0.0.0.0", 8080);
+    if (!server.listen_after_bind()) {
+        std::cerr << "Server failed while listening.\n";
+        return 1;
+    }
     return 0;
 }
