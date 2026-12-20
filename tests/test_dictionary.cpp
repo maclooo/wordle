@@ -1,6 +1,8 @@
 #include "dictionary.h"
 
 #include <gtest/gtest.h>
+#include <cstdio>
+#include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -134,6 +136,45 @@ TEST(DictionaryTests, RandomWordIsThreadSafe)
     }
 
     EXPECT_TRUE(allWordsValid);
+}
+
+TEST(DictionaryTests, RandomWordUsesCuratedAnswersWhenLoaded)
+{
+    Dictionary dict;
+    std::istringstream words("apple\nbread\nchair\n");
+    ASSERT_TRUE(dict.loadFromStream(words));
+
+    const std::string answersPath = "dictionary_answers_test.txt";
+    {
+        std::ofstream answers(answersPath);
+        ASSERT_TRUE(answers.is_open());
+        answers << "apple\nbread\n";
+    }
+
+    ASSERT_TRUE(dict.loadAnswersFromFile(answersPath));
+    std::remove(answersPath.c_str());
+
+    for (int i = 0; i < 100; ++i) {
+        const std::string word = dict.getRandomWord();
+        EXPECT_TRUE(word == "apple" || word == "bread");
+    }
+}
+
+TEST(DictionaryTests, RejectsAnswerMissingFromGuessDictionary)
+{
+    Dictionary dict;
+    std::istringstream words("apple\nbread\n");
+    ASSERT_TRUE(dict.loadFromStream(words));
+
+    const std::string answersPath = "dictionary_answers_test.txt";
+    {
+        std::ofstream answers(answersPath);
+        ASSERT_TRUE(answers.is_open());
+        answers << "chair\n";
+    }
+
+    EXPECT_FALSE(dict.loadAnswersFromFile(answersPath));
+    std::remove(answersPath.c_str());
 }
 
 TEST(DictionaryTests, RandomWordOnEmptyThrows)

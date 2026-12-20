@@ -15,6 +15,7 @@ endif()
 
 # --- cpp-httplib (header-only) через FetchContent ---
 include(FetchContent)
+find_package(Threads REQUIRED)
 FetchContent_Declare(
     cpp_httplib
     GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
@@ -31,8 +32,8 @@ add_executable(server
     src/dictionary.cpp    
     src/word_checker.cpp
 )
-target_include_directories(server PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(server PRIVATE httplib::httplib)
+target_include_directories(server PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(server PRIVATE httplib::httplib Threads::Threads)
 target_sources(server PRIVATE src/game_session.cpp)
 
 # На Windows нужен Winsock
@@ -40,14 +41,7 @@ if (WIN32)
     target_link_libraries(server PRIVATE ws2_32 bcrypt)
 endif()
 
-# Пути к папкам public/ и data/
-file(TO_CMAKE_PATH "${CMAKE_SOURCE_DIR}/public" PUBLIC_DIR_PATH)
-file(TO_CMAKE_PATH "${CMAKE_SOURCE_DIR}/data"   DATA_DIR_PATH)
-
-target_compile_definitions(server PRIVATE
-    PUBLIC_DIR="${PUBLIC_DIR_PATH}"
-    DATA_DIR="${DATA_DIR_PATH}"   
-)
+# Пути к ресурсам задаются относительно рабочего каталога запуска.
 
 # --- Тесты ---
 enable_testing()

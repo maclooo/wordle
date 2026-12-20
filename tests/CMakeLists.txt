@@ -35,5 +35,5 @@ add_executable(test_game_session
     ${CMAKE_SOURCE_DIR}/src/word_checker.cpp
 )
 target_include_directories(test_game_session PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(test_game_session PRIVATE GTest::gtest_main)
+target_link_libraries(test_game_session PRIVATE GTest::gtest_main Threads::Threads)
 gtest_discover_tests(test_game_session)

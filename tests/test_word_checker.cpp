@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 #include <array>
+#include <stdexcept>
 
 TEST(WordCheckerTests, ExactMatch)
 {
@@ -55,6 +56,19 @@ TEST(WordCheckerTests, DuplicateCountMatchesTarget)
         LetterStatus::RED, LetterStatus::GREEN
     };
     EXPECT_EQ(checkGuess("allee", "apple"), expected);
+}
+
+TEST(WordCheckerTests, RejectsInvalidGuess)
+{
+    EXPECT_THROW(checkGuess("app!e", "apple"), std::invalid_argument);
+    EXPECT_THROW(checkGuess("abcd", "apple"), std::invalid_argument);
+    EXPECT_THROW(checkGuess("ABCDE", "apple"), std::invalid_argument);
+}
+
+TEST(WordCheckerTests, RejectsInvalidTarget)
+{
+    EXPECT_THROW(checkGuess("apple", "app!e"), std::invalid_argument);
+    EXPECT_THROW(checkGuess("apple", "abcd"), std::invalid_argument);
 }
 
 TEST(WordCheckerTests, StatusToString)
