@@ -102,7 +102,8 @@ std::string makeSessionId() {
 
 PlayerSession* findOrCreateSession(const httplib::Request& request,
     httplib::Response& response, Dictionary& dictionary,
-    std::unordered_map<std::string, PlayerSession>& sessions) {
+    std::unordered_map<std::string, PlayerSession>& sessions,
+    bool createIfMissing = true) {
     const auto now = SessionClock::now();
     response.set_header("Cache-Control", "no-store");
 
@@ -121,6 +122,11 @@ PlayerSession* findOrCreateSession(const httplib::Request& request,
         else {
             ++it;
         }
+    }
+
+    if (!createIfMissing) {
+        response.set_redirect("/", 303);
+        return nullptr;
     }
 
     const auto addressSessions = std::count_if(sessions.begin(), sessions.end(),
@@ -359,7 +365,7 @@ int main() {
     server.Post("/guess", [&](const httplib::Request& request, httplib::Response& response) {
         try {
         std::lock_guard<std::mutex> lock(sessionMutex);
-        auto* player = findOrCreateSession(request, response, dictionary, sessions);
+        auto* player = findOrCreateSession(request, response, dictionary, sessions), false;
         if (!player) {
             return;
         }
@@ -413,7 +419,7 @@ int main() {
     server.Post("/restart", [&](const httplib::Request& request, httplib::Response& response) {
         try {
         std::lock_guard<std::mutex> lock(sessionMutex);
-        if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
+        if (auto* player = findOrCreateSession(request, response, dictionary, sessions), false) {
             player->game.resetGame();
             player->message.clear();
             redirectHome(response);
