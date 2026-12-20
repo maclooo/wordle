@@ -413,7 +413,6 @@ h1 {
         border-radius: 3px;
         font-size: clamp(0.95rem, 4.5vw, 1.25rem);
     }
-    }
 
     .form-controls {
         flex-direction: column;
@@ -432,4 +431,4 @@ h1 {
     .subtitle {
         font-size: 0.8rem;
     }
-
+}
