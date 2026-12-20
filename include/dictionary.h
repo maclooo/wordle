@@ -4,6 +4,8 @@
 #include <vector>
 #include <unordered_set>
 #include <iostream>
+#include <random>
+#include <mutex>
 
 class Dictionary {
 public:
@@ -20,6 +22,8 @@ public:
 private:
     std::vector<std::string>       words_;      // Для getRandomWord (доступ по индексу O(1))
     std::unordered_set<std::string> wordsSet_;  // Для isValidWord (поиск O(1))
+    std::mt19937 randomEngine_;
+    std::mutex randomMutex_;
 
     static std::string toLower(const std::string& s);
 };
