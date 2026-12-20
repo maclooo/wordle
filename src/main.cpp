@@ -365,7 +365,7 @@ int main() {
     server.Post("/guess", [&](const httplib::Request& request, httplib::Response& response) {
         try {
         std::lock_guard<std::mutex> lock(sessionMutex);
-        auto* player = findOrCreateSession(request, response, dictionary, sessions), false;
+        auto* player = findOrCreateSession(request, response, dictionary, sessions, false);
         if (!player) {
             return;
         }
@@ -419,7 +419,7 @@ int main() {
     server.Post("/restart", [&](const httplib::Request& request, httplib::Response& response) {
         try {
         std::lock_guard<std::mutex> lock(sessionMutex);
-        if (auto* player = findOrCreateSession(request, response, dictionary, sessions), false) {
+        if (auto* player = findOrCreateSession(request, response, dictionary, sessions, false)) {
             player->game.resetGame();
             player->message.clear();
             redirectHome(response);
