@@ -1,94 +1,93 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>Wordle — угадай слово</title>
-  <link rel="stylesheet" href="/static/styles.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#111827">
+    <title>Wordle — угадай слово</title>
+    <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <main class="game">
-    <header class="game-header">
-      <h1>Wordle</h1>
-      <p class="subtitle">Угадай слово из пяти букв за пять попыток</p>
-      <ul class="legend" aria-label="Обозначения цветов">
-        <li><span class="legend-color legend-color--correct" aria-hidden="true"></span>Зелёный — буква на своём месте</li>
-        <li><span class="legend-color legend-color--present" aria-hidden="true"></span>Жёлтый — буква есть в слове, но в другом месте</li>
-        <li><span class="legend-color legend-color--absent" aria-hidden="true"></span>Красный — такой буквы в слове нет</li>
-      </ul>
-    </header>
+    <main class="game">
+        <header class="game-header">
+            <h1>Wordle</h1>
+            <p class="subtitle">Угадай слово из пяти букв за пять попыток</p>
+            <ul class="legend" aria-label="Обозначения цветов">
+                <li><span class="legend-color legend-color--correct" aria-hidden="true"></span>Зелёный — буква на своём месте</li>
+                <li><span class="legend-color legend-color--present" aria-hidden="true"></span>Жёлтый — буква есть в слове, но в другом месте</li>
+                <li><span class="legend-color legend-color--absent" aria-hidden="true"></span>Красный — такой буквы в слове нет</li>
+            </ul>
+        </header>
 
-    <section class="game-content" aria-labelledby="board-title">
-      <h2 id="board-title" class="visually-hidden">Игровое поле</h2>
-      <div class="board" role="grid" aria-label="Пять попыток по пять букв">
-        <div class="board-row" role="row" aria-label="Попытка 1">
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-        </div>
-        <div class="board-row" role="row" aria-label="Попытка 2">
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-        </div>
-        <div class="board-row" role="row" aria-label="Попытка 3">
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-        </div>
-        <div class="board-row" role="row" aria-label="Попытка 4">
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-        </div>
-        <div class="board-row" role="row" aria-label="Попытка 5">
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-          <div class="cell" role="gridcell"></div>
-        </div>
-      </div>
+        <section class="game-content" aria-labelledby="board-title">
+            <h2 id="board-title" class="visually-hidden">Игровое поле</h2>
+            <div class="board" role="grid" aria-label="Пять попыток по пять букв">
+                <div class="board-row" role="row" aria-label="Попытка 1">
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                </div>
+                <div class="board-row" role="row" aria-label="Попытка 2">
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                </div>
+                <div class="board-row" role="row" aria-label="Попытка 3">
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                </div>
+                <div class="board-row" role="row" aria-label="Попытка 4">
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                </div>
+                <div class="board-row" role="row" aria-label="Попытка 5">
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                    <div class="cell" role="gridcell"></div>
+                </div>
+            </div>
 
-      <form id="guess-form" class="guess-form" action="/guess" method="post">
-        <label for="guess">Твоё слово</label>
-        <div class="form-controls">
-          <input
-            id="guess"
-            name="word"
-            type="text"
-            minlength="5"
-            maxlength="5"
-            pattern="[A-Za-z]{5}"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            placeholder="Пять букв"
-            aria-describedby="guess-hint"
-            required
-          >
-          <button type="submit">Проверить</button>
-        </div>
-        <p class="hint" id="guess-hint">Введи слово из пяти букв.</p>
-      </form>
+            <form id="guess-form" class="guess-form" action="/guess" method="post">
+                <label for="guess">Твоё слово</label>
+                <div class="form-controls">
+                    <input id="guess"
+                           name="word"
+                           type="text"
+                           minlength="5"
+                           maxlength="5"
+                           pattern="[A-Za-z]{5}"
+                           autocomplete="off"
+                           autocapitalize="off"
+                           spellcheck="false"
+                           placeholder="Пять букв"
+                           aria-describedby="guess-hint"
+                           autofocus
+                           required>
+                    <button type="submit">Проверить</button>
+                </div>
+                <p class="hint" id="guess-hint">Введи слово из пяти букв.</p>
+            </form>
 
-      <form id="restart-form" class="restart-form" action="/restart" method="post" hidden>
-        <button type="submit">Новая игра</button>
-      </form>
+            <form id="restart-form" class="restart-form" action="/restart" method="post" hidden>
+                <button type="submit">Новая игра</button>
+            </form>
 
-      <div class="messages" role="status" aria-live="polite" aria-atomic="true">
-        <p>Здесь появятся сообщения об ошибке, победе или поражении.</p>
-      </div>
-    </section>
-  </main>
+            <div class="messages" role="status" aria-live="polite" aria-atomic="true">
+                <p>Здесь появятся сообщения об ошибке, победе или поражении.</p>
+            </div>
+        </section>
+    </main>
 </body>
 </html>
