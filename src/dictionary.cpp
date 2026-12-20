@@ -6,6 +6,7 @@
 #include <cctype>
 #include <random>
 #include <stdexcept>
+#include <utility>
 
 Dictionary::Dictionary()
     : randomEngine_(std::random_device{}()) {
