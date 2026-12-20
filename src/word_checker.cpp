@@ -1,7 +1,7 @@
 #include "word_checker.h"
 
-#include <cassert>
 #include <cstddef>
+#include <stdexcept>
 
 const char* letterStatusToString(LetterStatus s) {
     switch (s) {
@@ -14,35 +14,38 @@ const char* letterStatusToString(LetterStatus s) {
 
 std::array<LetterStatus, 5> checkGuess(const std::string& guess,
     const std::string& target) {
-    // Предусловия: оба слова по 5 букв
-    assert(guess.size() == 5 && target.size() == 5);
+    const auto isValidWord = [](const std::string& word) {
+        return word.size() == 5 &&
+            std::all_of(word.begin(), word.end(), [](unsigned char character) {
+                return character >= 'a' && character <= 'z';
+            });
+    };
+
+    if (!isValidWord(guess) || !isValidWord(target)) {
+        throw std::invalid_argument("Guess and target must contain five lowercase Latin letters");
+    }
 
     std::array<LetterStatus, 5> result{};
-    // Сколько раз каждая буква из target ещё "свободна" для YELLOW
-    std::array<int, 26> remaining{};  // 0 для всех
+    std::array<int, 26> remaining{};
 
-    // --- Проход 1: ищем точные совпадения (GREEN) ---
     for (std::size_t i = 0; i < 5; ++i) {
         if (guess[i] == target[i]) {
             result[i] = LetterStatus::GREEN;
         }
         else {
-            result[i] = LetterStatus::RED;  // по умолчанию
-            // Буква target[i] ещё может дать YELLOW другой букве guess
+            result[i] = LetterStatus::RED;
             remaining[target[i] - 'a']++;
         }
     }
 
-    // --- Проход 2: ищем буквы не на своём месте (YELLOW) ---
     for (std::size_t i = 0; i < 5; ++i) {
-        if (result[i] == LetterStatus::GREEN) continue;  // уже обработано
+        if (result[i] == LetterStatus::GREEN) continue;
 
         const int idx = guess[i] - 'a';
         if (remaining[idx] > 0) {
             result[i] = LetterStatus::YELLOW;
-            remaining[idx]--;  // "потратили" одно вхождение
+            remaining[idx]--;
         }
-        // иначе остаётся RED
     }
 
     return result;
