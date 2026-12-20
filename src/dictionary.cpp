@@ -4,12 +4,11 @@
 #include <iostream>
 #include <algorithm>
 #include <cctype>
-#include <ctime>
-#include <cstdlib>
+#include <random>
 #include <stdexcept>
 
-Dictionary::Dictionary() {
-    srand(static_cast<unsigned int>(time(nullptr)));
+Dictionary::Dictionary()
+    : randomEngine_(std::random_device{}()) {
 }
 
 bool Dictionary::loadFromFile(const std::string& path) {
@@ -57,8 +56,9 @@ std::string Dictionary::getRandomWord() {
     if (words_.empty()) {
         throw std::runtime_error("Dictionary is empty");
     }
-    int index = rand() % static_cast<int>(words_.size());
-    return words_[index];
+    std::lock_guard<std::mutex> lock(randomMutex_);
+    std::uniform_int_distribution<std::size_t> distribution(0, words_.size() - 1);
+    return words_[distribution(randomEngine_)];
 }
 
 bool Dictionary::isValidWord(const std::string& word) const {

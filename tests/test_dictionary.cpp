@@ -4,6 +4,9 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <atomic>
+#include <thread>
+#include <vector>
 
 TEST(DictionaryTests, LoadsValidWords)
 {
@@ -105,6 +108,32 @@ TEST(DictionaryTests, RandomWordIsFromLoadedSet)
     const std::string word = dict.getRandomWord();
     const bool inSet = (word == "apple" || word == "bread" || word == "chair");
     EXPECT_TRUE(inSet);
+}
+
+TEST(DictionaryTests, RandomWordIsThreadSafe)
+{
+    Dictionary dict;
+    std::istringstream in("apple\nbread\nchair\n");
+    ASSERT_TRUE(dict.loadFromStream(in));
+
+    std::atomic<bool> allWordsValid{true};
+    std::vector<std::thread> workers;
+
+    for (int i = 0; i < 8; ++i) {
+        workers.emplace_back([&dict, &allWordsValid]() {
+            for (int j = 0; j < 1000; ++j) {
+                if (!dict.isValidWord(dict.getRandomWord())) {
+                    allWordsValid = false;
+                }
+            }
+        });
+    }
+
+    for (auto& worker : workers) {
+        worker.join();
+    }
+
+    EXPECT_TRUE(allWordsValid);
 }
 
 TEST(DictionaryTests, RandomWordOnEmptyThrows)

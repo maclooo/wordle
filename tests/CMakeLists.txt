@@ -10,6 +10,7 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 include(GoogleTest)
+find_package(Threads REQUIRED)
 
 add_executable(test_word_checker
     test_word_checker.cpp
@@ -24,7 +25,7 @@ add_executable(test_dictionary
     ${CMAKE_SOURCE_DIR}/src/dictionary.cpp
 )
 target_include_directories(test_dictionary PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(test_dictionary PRIVATE GTest::gtest_main)
+target_link_libraries(test_dictionary PRIVATE GTest::gtest_main Threads::Threads)
 gtest_discover_tests(test_dictionary)
 
 add_executable(test_game_session
