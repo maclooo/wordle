@@ -41,6 +41,8 @@ if (WIN32)
     target_link_libraries(server PRIVATE ws2_32 bcrypt)
 endif()
 
-# Пути к ресурсам задаются относительно рабочего каталога запуска.\n\n# --- Тесты ---
+# Пути к ресурсам задаются относительно рабочего каталога запуска.
+
+# --- Тесты ---
 enable_testing()
 add_subdirectory(tests)
